@@ -45,7 +45,7 @@ For the available command line parameters, run ``py mmTraCI.py --help``.
 Custom scenarios can be run by adding the `--scenario_path <path_to_scenario>` command line option.
 
 Example command:
-``py mmTraCI.py --nogui --loop --mm_step_size 0.05 --mm_start_density 0.0 --mm_upper_bound 0.3 --scenario_path .\scenarios\manhattan\5_uam_hubs_manhattan.sumocfg''
+``py mmTraCI.py --nogui --loop --mm_step_size 0.05 --mm_start_density 0.0 --mm_upper_bound 0.3 --scenario_path .\scenarios\manhattan\5_uam_hubs_manhattan.sumocfg``
 
 If further adjustments to the parameters used during the simulation are desired, edit `simConfig_mm.py` as needed. 
   
