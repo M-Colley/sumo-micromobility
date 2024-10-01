@@ -543,7 +543,6 @@ def generate_start_config(sumo_binary: str, results_folder) -> list[str]:
         start_config.append("--start")
         start_config.append("--quit-on-end")
     start_config.append("traci")
-    start_config.append("taxistand")
     start_config.append("--lateral-resolution")
     start_config.append(str(config.lateral_resolution))
     start_config.append("--step-length")
