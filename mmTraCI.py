@@ -513,7 +513,7 @@ def run():
             # Check if the vehicle type class is 'scooter'
             if traci.vehicletype.getVehicleClass(traci.vehicle.getTypeID(vehicle)) == "scooter":
                 # Add vehicle to the escooter list if it is a scooter
-                escooter.append(vehicle)
+                escooters.append(vehicle)
 
         new_escooters = create_escooters(new_vehicles, new_pedestrians, step, mm_log_writer, mm_log_dict)
         escooters.update(new_escooters)
