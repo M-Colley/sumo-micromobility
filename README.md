@@ -5,9 +5,9 @@
 
 - Script to allow e-scooters to drive on sidewalks
   - Adds custom vehicle type "escooter", using SUMO's vehicle class "scooter"
-  - Adds scooters to the list of allowed vehicles to all roads which allow pedestrians
+  - Adds scooters to the list of allowed vehicles on all roads, which allows pedestrians
 - An adjustable percentage of vehicles in the simulation get converted to pedestrians, trying to reach their destination by using Micromobility
-- E-scooters automatically select their preferred lane, based on the type of road and current traffic conditions
+- E-scooters automatically select their preferred lane based on the type of road and current traffic conditions
 - Extensive logging for scientific studies 
   
 
@@ -15,8 +15,8 @@
 
 ### Prerequisites
 
-- sumo installed (requires version released on 01.08.2024 or newer, 1.20 contains a bug that was fixed later)
-- rtree installed (see requirements.txt)
+- sumo installed (requires version 1.21 or newer)
+- [rtree](https://github.com/Toblerity/rtree) installed (see requirements.txt)
 - [Python](https://www.python.org/downloads) installed
 - installed sumo additions (run ``pip install -r "%PYTHONPATH%\requirements.txt" --upgrade`` under WINDOWS)
 
@@ -26,7 +26,7 @@
 As of September 26th 2024, e-scooters are not allowed to drive on sidewalks in SUMO.
 Even though driving on sidewalks with an e-scooter is against the law in many countries around the world,
 many micromobility users ignore those restrictions.
-To simulate a more realistic usage of e-scooters, we add this to SUMO.
+We added this to SUMO to simulate a more realistic usage of e-scooters.
 
 The following steps are required to add this to a simulation:
 
@@ -35,12 +35,12 @@ The following steps are required to add this to a simulation:
 
 This adds e-scooters to the list of allowed vehicles on any road 
 where pedestrians are allowed. Note that e-scooters are allowed on normal 
-roads by default. Additionally, the new vehicle type `escooter` is added to the specified route file.
+roads by default. The new vehicle type `escooter` is added to the specified route file.
 
 ### Running the simulation
 
 Run the simulation by calling ``py mmTraCI.py``.
-Without any further arguments, the default settings configured in the `simConfig_mm.py` will be used.
+Without further arguments, the default settings configured in the `simConfig_mm.py` will be used.
 For the available command line parameters, run ``py mmTraCI.py --help``.
 
 Custom scenarios can be run by adding the `--scenario_path <path_to_scenario>` command line option.
