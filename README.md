@@ -39,7 +39,8 @@ roads by default. The new vehicle type `escooter` is added to the specified rout
 
 ### Running the simulation
 
-Run the simulation by calling ``py mmTraCI.py``.
+The default scenario is Wildau. Prepare it once with ``py allowEscootersOnSidewalks.py scenarios/wildau/flow1_Spaet.sumocfg``.
+Then run the simulation by calling ``py mmTraCI.py``.
 Without further arguments, the default settings configured in the `simConfig_mm.py` will be used.
 For the available command line parameters, run ``py mmTraCI.py --help``.
 
