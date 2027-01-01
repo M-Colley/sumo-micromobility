@@ -119,6 +119,9 @@ class Verbosity(IntEnum):
 def select_escooter_lane(escooters: set[str], mm_log_writer, mm_log_dict, step):
     for escooter in escooters:
         current_lane = traci.vehicle.getLaneID(escooter)
+        if current_lane == "" or current_lane.startswith(":"):
+            # not inserted yet, teleporting or on a junction, where a lane cannot be selected
+            continue
         current_edge = traci.lane.getEdgeID(current_lane)
         lane_count = traci.edge.getLaneNumber(current_edge)
         # nothing to do if only one lane exists
@@ -266,6 +269,18 @@ def gather_lane_information(edge_id: str, lane_id: str, lane_index: int, lane_in
 
 
 # MM
+def create_log_info(start_edge: str, dest_edge: str, vehicle: str, vehicle_type: str) -> dict:
+    """
+    Returns the columns of the log files that stay the same for an e-scooter during the whole simulation.
+    """
+    start_coords = traci.junction.getPosition(traci.edge.getFromJunction(start_edge))
+    dest_coords = traci.junction.getPosition(traci.edge.getFromJunction(dest_edge))
+    return {'routeStartX': round(start_coords[0]), 'routeStartY': round(start_coords[1]),
+            'routeDestX': round(dest_coords[0]), 'routeDestY': round(dest_coords[1]),
+            'originalVehicleId': vehicle, 'originalVehicleType': vehicle_type}
+
+
+# MM
 def create_escooters(new_vehicles: set[str], new_pedestrians: set[str], step, mm_log_writer, mm_log_dict) -> set[str]:
     new_escooters = set()
     for vehicle in new_vehicles:  # adjust all newly added vehicles
@@ -319,12 +334,7 @@ def create_escooters(new_vehicles: set[str], new_pedestrians: set[str], step, mm
 
             traci.vehicle.add(new_id, route_id, "escooter")
             new_escooters.add(new_id)
-            mm_log_dict[new_id] = {'routeStartX': round(start_coords[0]),
-                                   'routeStartY': round(start_coords[1]),
-                                   'routeDestX': round(dest_coords[0]),
-                                   'routeDestY': round(dest_coords[1]),
-                                   'originalVehicleId': vehicle,
-                                   'originalVehicleType': traci.vehicle.getTypeID(vehicle)}
+            mm_log_dict[new_id] = create_log_info(start_edge, dest_edge, vehicle, traci.vehicle.getTypeID(vehicle))
 
             if config.verbosity >= Verbosity.SPARSE:
                 print("Removed \"" + vehicle + "\" and added \"" + new_id + "\" as a new escooter.\n"
@@ -397,6 +407,8 @@ def log_terminated_escooters(mm_log_writer, step, terminated_escooters: set[str]
 def log_close_escooter_ped_encounters(escooters, step, ped_mm_log_writer, mm_log_dict):
     for escooter in escooters:
         lane_id = traci.vehicle.getLaneID(escooter)
+        if lane_id == "":  # not inserted yet, or teleporting
+            continue
         edge_id = traci.lane.getEdgeID(lane_id)
         escooter_point = traci.vehicle.getPosition(escooter)
         peds = traci.edge.getLastStepPersonIDs(edge_id)
@@ -507,13 +519,13 @@ def run():
         if config.escooter_ped_distance_output:
             log_close_escooter_ped_encounters(escooters, step, ped_mm_log_writer, mm_log_dict)
 
-        # TODO: to support e-scooter added from route.xml (i.e., when using traffic demand generation) --> CHECK
-        # Loop through each vehicle in new_vehicles
-        for vehicle in new_vehicles:
-            # Check if the vehicle type class is 'scooter'
-            if traci.vehicletype.getVehicleClass(traci.vehicle.getTypeID(vehicle)) == "scooter":
-                # Add vehicle to the escooter list if it is a scooter
-                escooters.append(vehicle)
+        # e-scooters that are part of the traffic demand of the scenario
+        for vehicle in new_vehicles - escooters:
+            vehicle_type = traci.vehicle.getTypeID(vehicle)
+            if traci.vehicletype.getVehicleClass(vehicle_type) == "scooter":
+                escooters.add(vehicle)
+                route = traci.vehicle.getRoute(vehicle)
+                mm_log_dict[vehicle] = create_log_info(route[0], route[-1], vehicle, vehicle_type)
 
         new_escooters = create_escooters(new_vehicles, new_pedestrians, step, mm_log_writer, mm_log_dict)
         escooters.update(new_escooters)
