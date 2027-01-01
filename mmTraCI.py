@@ -67,7 +67,7 @@ def get_options():
                                                               "Does not equal real time seconds. A value of 3600 would mean that one hour would get "
                                                               "simulated.")
 
-    arg_parser.add_argument("--step_length", dest="step_length", type=int,
+    arg_parser.add_argument("--step_length", dest="step_length", type=float,
                             help="Default = " + str(
                                 config.step_length) + ". Defines the length of each simulated step. "
                                                       "Setting this to 1 equals one step per simulated second. 0.25 equals four steps. "
@@ -294,14 +294,14 @@ def create_escooters(new_vehicles: set[str], new_pedestrians: set[str], step, mm
                 if start_edge == "":  # no alternative found in config.alternative_edge_radius
                     if config.verbosity >= Verbosity.SPARSE:
                         print("Could not find an alternative start edge for " + vehicle + ". Skipping.")
-                        continue
+                    continue
             dest_edge = route[-1]
             if not allowed_on_edge("scooter", dest_edge):
                 dest_edge = find_alternative_edge("scooter", dest_edge)
                 if dest_edge == "":  # no alternative found in config.alternative_edge_radius
                     if config.verbosity >= Verbosity.SPARSE:
                         print("Could not find an alternative destination edge for " + vehicle + ". Skipping.")
-                        continue
+                    continue
 
             start_coords = traci.junction.getPosition(traci.edge.getFromJunction(start_edge))
             dest_coords = traci.junction.getPosition(traci.edge.getFromJunction(dest_edge))
@@ -482,7 +482,8 @@ def run():
     ped_mm_log_writer.writerow(ped_mm_log_header)
 
     # start of the main simulation loop
-    while traci.simulation.getTime() <= config.seconds_to_simulate:
+    end = traci.simulation.getTime() + config.seconds_to_simulate  # a scenario can begin later than at 0
+    while traci.simulation.getTime() <= end:
         traci.simulationStep()
 
         if config.verbosity >= Verbosity.NORMAL:
@@ -533,7 +534,7 @@ def run():
 
         last_step_vehicles = set(traci.vehicle.getIDList())  # save current vehicles for the next simulation step
         last_step_peds = set(traci.person.getIDList())  # save current vehicles for the next simulation step
-        step += config.step_length
+        step = round(step + config.step_length, 3)  # SUMO counts in milliseconds
     traci.close()
     mm_log_file.close()
     ped_mm_log_file.close()
@@ -704,15 +705,12 @@ if __name__ == '__main__':
 
     options = get_options()
     process_options()
-    if config.scenario not in config.scenarios.keys():
-        net_path = os.path.join(os.path.dirname(options.scenario_path), ET.parse(options.scenario_path).getroot().find(
-            ".//net-file").get("value").split("/")[0])
-        scenario_path = options.scenario_path
-    else:
-        net_path = os.path.join(os.path.dirname(config.scenarios[config.scenario]),
-                                ET.parse(config.scenarios[config.scenario]).getroot().find(
-                                    ".//net-file").get("value").split("/")[0])
-        scenario_path = config.scenarios[config.scenario]
+    scenario_path = options.scenario_path or config.scenarios[config.scenario]
+    if not os.path.isfile(scenario_path):
+        sys.exit("The scenario \"" + scenario_path + "\" does not exist. allowEscootersOnSidewalks.py creates the file "
+                 "scooters_<name>.sumocfg from <name>.sumocfg, see README.md.")
+    net_path = os.path.join(os.path.dirname(scenario_path),
+                            ET.parse(scenario_path).getroot().find(".//net-file").get("value"))
 
     net = sumolib.net.readNet(net_path)
 
